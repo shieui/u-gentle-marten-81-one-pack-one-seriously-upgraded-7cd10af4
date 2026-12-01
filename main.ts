@@ -2,7 +2,8 @@
 // Writes a single complete upgraded instant-noodle recipe to /output/entry.txt.
 // Pure Node stdlib, no network, no external binaries. Deterministic output.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const RECIPE = `MISO-BUTTER CHILLI-CRISP NOODLES
 Broth: 1 tbsp miso, 15g butter, 1 tsp chilli crisp, 1 tsp vinegar, 1 tsp soy, 1/2 tsp sugar, into the pack seasoning.
@@ -16,10 +17,17 @@ Variations: 100g firm tofu, fried golden in 1 tsp oil, for pork; or lime juice f
 Tips: (1) Cook noodles 30 sec short of packet time; they finish in the hot broth. (2) Taste before adding salt — miso and seasoning are salty already. (3) Serve at once; noodles go soggy in 5 min.
 `;
 
-const OUT = "/output/entry.txt";
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const OUT = join(OUT_DIR, "entry.txt");
 
-mkdirSync("/output", { recursive: true });
+mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT, RECIPE, "utf8");
+
+// Read back what was written and confirm it is byte-identical.
+const written = readFileSync(OUT);
+if (!written.equals(Buffer.from(RECIPE, "utf8"))) {
+  throw new Error("written entry.txt does not match the generated recipe bytes");
+}
 
 const chars = [...RECIPE].length;
 const bytes = Buffer.byteLength(RECIPE, "utf8");
